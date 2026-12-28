@@ -259,6 +259,15 @@
             <h2 class="text-base sm:text-lg font-bold text-slate-900">Tabel Rekapitulasi Profil Mutu 2027</h2>
             <p class="text-xs text-slate-500">Ringkasan 6 indikator prioritas Rapor Pendidikan jenjang SD untuk seluruh sekolah.</p>
           </div>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <button type="button" onclick="window.downloadAllSchoolsProfilMutuExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition flex items-center gap-1.5">
+              <i class="fa-solid fa-file-excel"></i> Template Excel Semua Sekolah
+            </button>
+            <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold transition flex items-center gap-1.5">
+              <i class="fa-solid fa-file-import"></i> Impor Excel Semua Sekolah
+              <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="window.importAllSchoolsProfilMutuExcel(event)" />
+            </label>
+          </div>
         </div>
         <div class="overflow-x-auto rounded-xl border border-slate-200">
           <table class="w-full text-left border-collapse text-xs">
@@ -293,6 +302,13 @@
           <p class="text-xs text-slate-500">Pilih capaian (Baik / Cukup / Kurang) dan isi catatan analisis berdasarkan Rapor Pendidikan jenjang SD.</p>
         </div>
         <div class="flex flex-wrap gap-2 shrink-0">
+          <button type="button" onclick="window.downloadProfilMutuExcelTemplate()" class="px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+            <i class="fa-solid fa-file-excel"></i> Template Excel
+          </button>
+          <label class="cursor-pointer px-3.5 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+            <i class="fa-solid fa-file-import"></i> Impor Excel
+            <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="window.importProfilMutuExcel(event)" />
+          </label>
           <button type="button" id="btn-save-instrumen-top" class="px-5 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow">
             <i class="fa-solid fa-floppy-disk"></i> Simpan Data
           </button>
@@ -538,6 +554,30 @@
             <label class="cursor-pointer px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow">
               <i class="fa-solid fa-file-import"></i> Impor Template Excel
               <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="window.importExcelTemplate(event)" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Impor / Input Profil Mutu Semua Sekolah via Template Excel -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div class="flex items-start gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center text-xl shrink-0">
+              <i class="fa-solid fa-table-list"></i>
+            </div>
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Input Profil Mutu Semua Sekolah via Excel (.xlsx)</h2>
+              <p class="text-sm text-slate-600 mt-1">Unduh template berisi daftar seluruh sekolah beserta kolom capaian <strong>A.1 s.d. D.8</strong> dan catatan analisisnya, lalu impor kembali untuk memperbarui semua sekolah sekaligus.</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2.5 shrink-0">
+            <button type="button" onclick="window.downloadAllSchoolsProfilMutuExcel()" class="px-4 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow">
+              <i class="fa-solid fa-download"></i> Unduh Template Profil Mutu
+            </button>
+            <label class="cursor-pointer px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow">
+              <i class="fa-solid fa-file-import"></i> Impor Excel Profil Mutu
+              <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="window.importAllSchoolsProfilMutuExcel(event)" />
             </label>
           </div>
         </div>
@@ -993,6 +1033,60 @@
       };
 
       // ==================== EXCEL TEMPLATE DOWNLOAD & IMPORT ====================
+      window.downloadProfilMutuExcelTemplate = function () {
+        if (typeof XLSX === 'undefined') { showToast('Pustaka Excel belum termuat.', 'error'); return; }
+        const school = getActiveSchool();
+        const rows = INDICATORS.map(i => {
+          const data = school?.indicators?.[String(i.no)] || { skor: 'Baik', catatan: '' };
+          return {
+            'Kode': i.kode,
+            'Indikator Prioritas SD': i.title,
+            'Capaian (Baik/Cukup/Kurang)': data.skor || 'Baik',
+            'Catatan Analisis': data.catatan || ''
+          };
+        });
+        const ws = XLSX.utils.json_to_sheet(rows);
+        ws['!cols'] = [{ wch: 10 }, { wch: 30 }, { wch: 26 }, { wch: 50 }];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Profil Mutu 2027');
+        const safeName = (school?.nama || 'sekolah').replace(/[^a-zA-Z0-9]/g, '_');
+        XLSX.writeFile(wb, `template_profil_mutu_${safeName}.xlsx`);
+        showToast('Template Excel Input Profil Mutu berhasil diunduh!');
+      };
+
+      window.importProfilMutuExcel = function (event) {
+        const file = event.target.files?.[0];
+        if (!file || typeof XLSX === 'undefined') return;
+        const school = getActiveSchool();
+        if (!school) return;
+        const r = new FileReader();
+        r.onload = (e) => {
+          try {
+            const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+            const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+            let updated = 0;
+            rows.forEach(row => {
+              const kode = String(row['Kode'] || row['kode'] || '').trim().toUpperCase();
+              const ind = INDICATORS.find(i => i.kode.toUpperCase() === kode);
+              if (!ind) return;
+              const rawSkor = String(row['Capaian (Baik/Cukup/Kurang)'] || row['Capaian'] || row['capaian'] || row['skor'] || '').trim().toLowerCase();
+              const skor = rawSkor === 'cukup' ? 'Cukup' : rawSkor === 'kurang' ? 'Kurang' : 'Baik';
+              const catatan = String(row['Catatan Analisis'] || row['Catatan'] || row['catatan'] || '').trim();
+              school.indicators[String(ind.no)] = { skor, catatan };
+              updated++;
+            });
+            if (!updated) throw new Error('Kolom "Kode" indikator (A.1 - D.8) tidak ditemukan.');
+            saveState();
+            renderAll();
+            showToast(`Berhasil mengimpor ${updated} indikator profil mutu untuk ${school.nama}!`);
+          } catch (err) {
+            showToast('Gagal mengimpor Excel: ' + err.message, 'error');
+          }
+          event.target.value = '';
+        };
+        r.readAsArrayBuffer(file);
+      };
+
       window.downloadExcelTemplate = function () {
         if (typeof XLSX === 'undefined') { showToast('Pustaka Excel belum termuat.', 'error'); return; }
         const rows = [
@@ -1062,6 +1156,93 @@
             saveState();
             renderAll();
             showToast(`Berhasil mengimpor ${count} data sekolah dari Excel!`);
+          } catch (err) {
+            showToast('Gagal mengimpor Excel: ' + err.message, 'error');
+          }
+          event.target.value = '';
+        };
+        r.readAsArrayBuffer(file);
+      };
+
+      window.downloadAllSchoolsProfilMutuExcel = function () {
+        if (typeof XLSX === 'undefined') { showToast('Pustaka Excel belum termuat.', 'error'); return; }
+        const rows = state.schools.map(s => {
+          const obj = {
+            'Nama Sekolah': s.nama || '',
+            'NPSN': s.npsn || ''
+          };
+          INDICATORS.forEach(i => {
+            const d = s.indicators?.[String(i.no)] || { skor: 'Baik', catatan: '' };
+            obj[`${i.kode} Capaian`] = d.skor || 'Baik';
+            obj[`${i.kode} Catatan`] = d.catatan || '';
+          });
+          return obj;
+        });
+        const ws = XLSX.utils.json_to_sheet(rows);
+        ws['!cols'] = [{ wch: 28 }, { wch: 14 }];
+        INDICATORS.forEach(() => { ws['!cols'].push({ wch: 14 }, { wch: 30 }); });
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Profil Mutu Semua Sekolah');
+        XLSX.writeFile(wb, 'template_profil_mutu_semua_sekolah_2027.xlsx');
+        showToast('Template Excel Profil Mutu untuk semua sekolah berhasil diunduh!');
+      };
+
+      window.importAllSchoolsProfilMutuExcel = function (event) {
+        const file = event.target.files?.[0];
+        if (!file || typeof XLSX === 'undefined') return;
+        const r = new FileReader();
+        r.onload = (e) => {
+          try {
+            const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+            const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+            let updatedCount = 0;
+            let addedCount = 0;
+            rows.forEach(row => {
+              const nama = String(row['Nama Sekolah'] || row['nama'] || '').trim();
+              const npsn = String(row['NPSN'] || row['npsn'] || '').trim();
+              if (!nama && !npsn) return;
+              let school = state.schools.find(s =>
+                (npsn && s.npsn && s.npsn.trim() === npsn) ||
+                (nama && s.nama && s.nama.trim().toLowerCase() === nama.toLowerCase())
+              );
+              if (!school) {
+                school = {
+                  id: 'sch_' + Date.now() + '_' + Math.floor(Math.random() * 100000),
+                  nama: nama || `Sekolah ${npsn}`,
+                  alamat: String(row['Alamat Sekolah'] || 'Kota Madiun').trim(),
+                  npsn,
+                  tanggal: new Date().toISOString().split('T')[0],
+                  kepsekNama: '',
+                  kepsekNip: '',
+                  pengawasNama: '',
+                  pengawasNip: '',
+                  logoPemkot: '',
+                  logoSekolah: '',
+                  ttdKepsek: '',
+                  ttdPengawas: '',
+                  indicators: createEmptyIndicators()
+                };
+                state.schools.push(school);
+                addedCount++;
+              } else {
+                updatedCount++;
+              }
+              INDICATORS.forEach(i => {
+                const rawSkor = String(row[`${i.kode} Capaian`] || row[i.kode] || '').trim().toLowerCase();
+                if (rawSkor) {
+                  const skor = rawSkor === 'cukup' ? 'Cukup' : rawSkor === 'kurang' ? 'Kurang' : 'Baik';
+                  const catatan = String(row[`${i.kode} Catatan`] || '').trim();
+                  school.indicators[String(i.no)] = {
+                    skor,
+                    catatan: catatan || school.indicators[String(i.no)]?.catatan || ''
+                  };
+                }
+              });
+            });
+            if (!updatedCount && !addedCount) throw new Error('Data "Nama Sekolah" atau "NPSN" tidak ditemukan.');
+            saveState();
+            renderAll();
+            showToast(`Impor selesai: ${updatedCount} sekolah diperbarui, ${addedCount} sekolah baru ditambahkan!`);
           } catch (err) {
             showToast('Gagal mengimpor Excel: ' + err.message, 'error');
           }
